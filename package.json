@@ -9,13 +9,15 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "html2pdf.js": "^0.14.0",
+    "jose": "^6.2.18",
     "next": "16.3.6",
-    "nodemailer": "^10.0.10",
     "postcss": "^8.5.28",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "react-hot-toast": "^2.6.1"
+    "react-hot-toast": "^2.6.1",
+    "resend": "^6.40.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",

@@ -7,6 +7,7 @@ import DownloadButton from '@/components/DownloadButton'
 import CompletionForm from '@/components/CompletionForm'
 import CompletionPreview from '@/components/CompletionPreview'
 import CompletionDownloadButton from '@/components/CompletionDownloadButton'
+import SettingsMenu, { LogoutButton } from '@/components/SettingsMenu'
 
 const DEFAULT_OFFER_FIELDS = {
   candidateName: 'S Sandeep Kumaar',
@@ -196,7 +197,7 @@ export default function App() {
                 <img
                   src="/Altruisty-logo.png"
                   alt="Altruisty Innovation Pvt Ltd"
-                  className="h-12 sm:h-12 w-auto max-w-[150px] sm:max-w-[190px] object-contain select-none"
+                  className="h-9 sm:h-12 w-auto max-w-[115px] sm:max-w-[190px] object-contain select-none"
                 />
               </div>
               <span className="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/50 uppercase tracking-wider hidden xs:inline-block">
@@ -228,19 +229,28 @@ export default function App() {
             </nav>
 
             {/* Right Action Bar */}
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
               <div className="hidden xl:flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-slate-50 border border-slate-200/80 text-[11px] text-slate-600 font-medium">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse-dot" />
                 <span>Realtime Sync</span>
               </div>
 
               {isOffer ? (
-                <DownloadButton candidateName={offerFields.candidateName} />
+                <DownloadButton
+                  candidateName={offerFields.candidateName}
+                  domain={offerFields.domain}
+                  regId={offerFields.regId}
+                />
               ) : (
                 <CompletionDownloadButton
                   candidateName={completionFields.candidateName}
+                  domain={completionFields.domain}
+                  regId={completionFields.regno}
                 />
               )}
+
+              <SettingsMenu currentPath="/" />
+              <LogoutButton compact />
             </div>
           </div>
 

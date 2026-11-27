@@ -1,7 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
+  --font-syne: 'Syne', sans-serif;
+  --font-outfit: 'Outfit', sans-serif;
+  --font-jakarta: 'Plus Jakarta Sans', sans-serif;
+  --font-jetbrains: 'JetBrains Mono', monospace;
   /* Premium Primary Accent */
   --color-accent: #2563eb;
   --color-accent-hover: #1d4ed8;
@@ -26,8 +30,11 @@
   --color-text-subtle: #94a3b8;
 
   /* Fonts */
-  --font-heading: 'Plus Jakarta Sans', var(--font-body);
-  --font-body: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: var(--font-syne), var(--font-outfit), 'Plus Jakarta Sans', sans-serif;
+  --font-display: var(--font-syne), var(--font-outfit), sans-serif;
+  --font-outfit: var(--font-outfit), var(--font-jakarta), sans-serif;
+  --font-body: var(--font-jakarta), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
@@ -52,6 +59,14 @@ body {
   box-sizing: border-box;
 }
 
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-outfit {
+  font-family: var(--font-outfit);
+}
+
 /* Sophisticated ambient background pattern */
 .bg-ambient-light {
   background-color: #f8fafc;
@@ -59,6 +74,17 @@ body {
     radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.04) 0px, transparent 50%),
     radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.04) 0px, transparent 50%),
     radial-gradient(at 50% 100%, rgba(14, 165, 233, 0.03) 0px, transparent 60%);
+}
+
+/* Login immersive backdrop */
+.bg-login-mesh {
+  background-color: #f4f7fb;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(37, 99, 235, 0.13) 0px, transparent 42%),
+    radial-gradient(circle at 88% 14%, rgba(99, 102, 241, 0.12) 0px, transparent 40%),
+    radial-gradient(circle at 75% 88%, rgba(14, 165, 233, 0.10) 0px, transparent 45%),
+    radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px;
 }
 
 /* Document canvas blueprint grid */
@@ -110,6 +136,43 @@ body {
   }
 }
 
+@keyframes loginRise {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes settingsItemReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes loginShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
 @keyframes shimmer {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(200%); }
@@ -122,6 +185,24 @@ body {
 
 .animate-pulse-dot {
   animation: pulseDot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-login-rise {
+  opacity: 0;
+  animation: loginRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-login-shake {
+  animation: loginShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-settings-item {
+  opacity: 0;
+  animation: settingsItemReveal 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Interactive Button Hover Glint */
@@ -139,7 +220,7 @@ body {
   background: linear-gradient(
     60deg,
     transparent 30%,
-    rgba(255, 255, 255, 0.2) 40%,
+    rgba(255, 255, 255, 0.22) 40%,
     transparent 50%
   );
   transform: translateX(-100%);

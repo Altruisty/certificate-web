@@ -1,17 +1,39 @@
 import { NextResponse } from 'next/server'
-import nodemailer from 'nodemailer'
+import { Resend } from 'resend'
 import path from 'path'
 import fs from 'fs'
+import { logSentEmail } from '@/lib/db'
 
 export const runtime = 'nodejs'
 
 export async function POST(req) {
+  let candidateEmail = ''
+  let candidateName = 'Candidate'
+  let documentType = 'offer'
+  let domain = null
+  let regId = null
+  let batchId = null
+  let subject = ''
+  const fromName = process.env.RESEND_FROM_NAME || 'Altruisty Innovation Pvt Ltd'
+  const fromEmail = process.env.RESEND_FROM_EMAIL || 'noreply@altruistyinnovation.com'
+
   try {
+    const apiKey = process.env.RESEND_API_KEY
+    if (!apiKey || apiKey === 're_your_api_key_here') {
+      return NextResponse.json(
+        { success: false, message: 'RESEND_API_KEY is not configured in .env.local.' },
+        { status: 500 }
+      )
+    }
+
     const data = await req.formData()
     const file = data.get('pdf')
-    const candidateEmail = data.get('candidateEmail')
-    const candidateName = (data.get('candidateName') || 'Candidate').trim()
-    const documentType = data.get('documentType') || 'offer'
+    candidateEmail = String(data.get('candidateEmail') || '').trim()
+    candidateName = String(data.get('candidateName') || 'Candidate').trim()
+    documentType = String(data.get('documentType') || 'offer').trim()
+    domain = data.get('domain') ? String(data.get('domain')).trim() : null
+    regId = data.get('regId') ? String(data.get('regId')).trim() : null
+    batchId = data.get('batchId') ? String(data.get('batchId')).trim() : null
 
     if (!file || !candidateEmail) {
       return NextResponse.json(
@@ -22,22 +44,13 @@ export async function POST(req) {
 
     const buffer = Buffer.from(await file.arrayBuffer())
 
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || 'smtp.gmail.com',
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    })
+    const resend = new Resend(apiKey)
 
-    const fromName = process.env.SMTP_FROM_NAME || 'Altruisty Innovation Pvt Ltd'
-    const fromEmail = process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER
+    const replyToEmail = process.env.RESEND_REPLY_TO || fromEmail
     const isCompletion = documentType === 'completion'
 
     // Clean, authentic transactional subjects that avoid spam filters
-    const subject = isCompletion
+    subject = isCompletion
       ? `Internship Completion Certificate - ${candidateName} | Altruisty Innovation`
       : `Internship Offer Letter - ${candidateName} | Altruisty Innovation`
 
@@ -62,7 +75,7 @@ Sincerely,
 People Operations Team
 Altruisty Innovation Pvt. Ltd.
 Website: https://altruistyinnovation.com
-Email: ${fromEmail}`
+Email: ${replyToEmail}`
       : `Dear ${candidateName},
 
 We are pleased to extend an offer for an internship position at Altruisty Innovation Pvt. Ltd.
@@ -80,7 +93,7 @@ Sincerely,
 People Operations Team
 Altruisty Innovation Pvt. Ltd.
 Website: https://altruistyinnovation.com
-Email: ${fromEmail}`
+Email: ${replyToEmail}`
 
     // Check for inline Altruisty logo in public/
     const logoPath = path.join(process.cwd(), 'public', 'Altruisty-logo.png')
@@ -98,9 +111,9 @@ Email: ${fromEmail}`
     if (hasLogo) {
       attachments.push({
         filename: 'Altruisty-logo.png',
-        path: logoPath,
-        cid: 'altruisty-logo',
-        contentDisposition: 'inline',
+        content: fs.readFileSync(logoPath),
+        contentType: 'image/png',
+        contentId: 'altruisty-logo',
       })
     }
 
@@ -228,29 +241,77 @@ Email: ${fromEmail}`
 </body>
 </html>`
 
-    const messageIdDomain = fromEmail.includes('@') ? fromEmail.split('@')[1] : 'altruistyinnovation.com'
-    const generatedMessageId = `<altruisty-${documentType}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}@${messageIdDomain}>`
-
-    await transporter.sendMail({
-      from: `"${fromName}" <${fromEmail}>`,
-      replyTo: fromEmail,
+    const { data: emailData, error, headers: resendHeaders } = await resend.emails.send({
+      from: `${fromName} <${fromEmail}>`,
+      replyTo: replyToEmail,
       to: candidateEmail,
       subject,
       text: textBody,
       html: htmlBody,
-      messageId: generatedMessageId,
-      date: new Date(),
       attachments,
-      headers: {
-        'X-Priority': '1',
-        'Importance': 'high',
-        'X-Mailer': 'Altruisty Document Engine',
-      },
     })
 
-    return NextResponse.json({ success: true, message: 'Email dispatched successfully to recipient inbox.' })
+    if (error) {
+      console.error('Resend error:', error)
+      await logSentEmail({
+        documentType,
+        candidateName,
+        recipientEmail: candidateEmail,
+        domain,
+        regId,
+        subject,
+        fromEmail,
+        status: 'failed',
+        errorMessage: error.message || 'Email sending failed',
+        batchId,
+      })
+      return NextResponse.json(
+        { success: false, message: error.message || 'Email sending failed' },
+        { status: error.statusCode || 500 }
+      )
+    }
+
+    const dbLog = await logSentEmail({
+      resendId: emailData?.id || null,
+      documentType,
+      candidateName,
+      recipientEmail: candidateEmail,
+      domain,
+      regId,
+      subject,
+      fromEmail,
+      status: 'sent',
+      batchId,
+    })
+
+    return NextResponse.json({
+      success: true,
+      id: emailData?.id,
+      loggedToDb: dbLog.logged,
+      dailyQuotaUsed: resendHeaders?.['x-resend-daily-quota']
+        ? Number(resendHeaders['x-resend-daily-quota'])
+        : null,
+      monthlyQuotaUsed: resendHeaders?.['x-resend-monthly-quota']
+        ? Number(resendHeaders['x-resend-monthly-quota'])
+        : null,
+      message: 'Email dispatched successfully to recipient inbox.',
+    })
   } catch (err) {
-    console.error('SMTP error:', err)
+    console.error('Resend error:', err)
+    if (candidateEmail) {
+      await logSentEmail({
+        documentType,
+        candidateName,
+        recipientEmail: candidateEmail,
+        domain,
+        regId,
+        subject: subject || 'Altruisty Document',
+        fromEmail,
+        status: 'failed',
+        errorMessage: err.message || 'Email sending failed',
+        batchId,
+      })
+    }
     return NextResponse.json(
       { success: false, message: err.message || 'Email sending failed' },
       { status: 500 }

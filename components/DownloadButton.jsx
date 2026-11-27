@@ -2,9 +2,15 @@
 
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 
-export default function DownloadButton({ candidateName = 'Candidate' }) {
+export default function DownloadButton({
+  candidateName = 'Candidate',
+  domain = '',
+  regId = '',
+}) {
+  const router = useRouter()
   const [showModal, setShowModal] = useState(false)
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
@@ -81,6 +87,8 @@ export default function DownloadButton({ candidateName = 'Candidate' }) {
       formData.append('candidateEmail', email)
       formData.append('candidateName', candidateName)
       formData.append('documentType', 'offer')
+      if (domain) formData.append('domain', domain)
+      if (regId) formData.append('regId', regId)
 
       const response = await fetch('/api/send-email', {
         method: 'POST',
@@ -107,6 +115,7 @@ export default function DownloadButton({ candidateName = 'Candidate' }) {
       toast.success('Offer letter dispatched and downloaded successfully!')
       setShowModal(false)
       setEmail('')
+      setTimeout(() => router.push('/sent-emails'), 250)
     } catch (err) {
       console.error(err)
       toast.error('Failed to process document generation')
