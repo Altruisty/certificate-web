@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { Resend } from 'resend'
+import path from 'path'
+import fs from 'fs'
 import { logSentEmail } from '@/lib/db'
 
 export const runtime = 'nodejs'
@@ -101,7 +103,7 @@ Email: ${replyToEmail}`
 
     const supportEmail = process.env.RESEND_REPLY_TO || 'altruistybusiness@gmail.com'
 
-    // Build attachments array (top logo completely removed per specification)
+    // Build attachments array (PDF + tiny inline CID icons for instant cross-client mobile rendering)
     const attachments = [
       {
         filename: attachmentFilename,
@@ -109,6 +111,29 @@ Email: ${replyToEmail}`
         contentType: 'application/pdf',
       },
     ]
+
+    const docIconPath = path.join(process.cwd(), 'public', 'email-doc-icon.png')
+    const mailIconPath = path.join(process.cwd(), 'public', 'email-mail-icon.png')
+    const hasDocIcon = fs.existsSync(docIconPath)
+    const hasMailIcon = fs.existsSync(mailIconPath)
+
+    if (hasDocIcon) {
+      attachments.push({
+        filename: 'email-doc-icon.png',
+        content: fs.readFileSync(docIconPath),
+        contentType: 'image/png',
+        contentId: 'offer-doc-icon',
+      })
+    }
+
+    if (hasMailIcon) {
+      attachments.push({
+        filename: 'email-mail-icon.png',
+        content: fs.readFileSync(mailIconPath),
+        contentType: 'image/png',
+        contentId: 'support-mail-icon',
+      })
+    }
 
     const headingHtml = isCompletion
       ? 'Congratulations<br>from Altruisty'
@@ -170,24 +195,24 @@ Email: ${replyToEmail}`
       .map(
         (step, idx) => `
           <tr>
-            <td style="padding: 22px 0; ${
+            <td style="padding: 20px 0; ${
               idx < steps.length - 1 ? 'border-bottom: 1px solid #E5E9EF;' : ''
             }">
               <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                 <tr>
-                  <td width="56" valign="middle" style="width: 56px;">
-                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="52" height="52" style="width: 52px; height: 52px; background-color: #F2F4F7; border-radius: 14px; border: 1px solid #E5E9EF;">
+                  <td class="step-badge-col" width="56" valign="middle" style="width: 56px; min-width: 48px;">
+                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="52" height="52" class="step-badge-box" style="width: 52px; min-width: 44px; height: 52px; background-color: #F2F4F7; border-radius: 14px; border: 1px solid #E5E9EF;">
                       <tr>
-                        <td align="center" valign="middle" style="font-family: 'Manrope', Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 800; color: #111318; line-height: 1;">
+                        <td align="center" valign="middle" class="step-badge-num" style="font-family: 'Manrope', Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 800; color: #111318; line-height: 1;">
                           ${step.num}
                         </td>
                       </tr>
                     </table>
                   </td>
-                  <td width="28" valign="middle" style="width: 28px;" align="center">
-                    <div style="width: 1px; height: 48px; background-color: #D9DEE5; margin: 0 auto;"></div>
+                  <td class="step-divider-col" width="28" valign="middle" style="width: 28px; min-width: 18px;" align="center">
+                    <div style="width: 1px; height: 46px; background-color: #D9DEE5; margin: 0 auto;"></div>
                   </td>
-                  <td valign="middle">
+                  <td width="100%" valign="middle" style="width: 100%;">
                     <div class="step-title" style="font-family: 'Manrope', Arial, Helvetica, sans-serif; font-size: 28px; font-weight: 800; line-height: 1.25; color: #111318; margin: 0 0 6px 0;">
                       ${step.title}
                     </div>
@@ -216,62 +241,117 @@ Email: ${replyToEmail}`
       -webkit-text-size-adjust: 100%;
       -ms-text-size-adjust: 100%;
     }
+    @keyframes quickAppear {
+      0% { transform: translateY(4px); }
+      100% { transform: translateY(0); }
+    }
+    .quick-appear {
+      animation: quickAppear 0.25s ease-out;
+    }
     @media only screen and (max-width: 640px) {
       .email-shell-pad {
-        padding: 28px 18px 28px 18px !important;
+        padding: 26px 16px 26px 16px !important;
       }
       .main-heading {
-        font-size: 46px !important;
-        letter-spacing: -1.8px !important;
+        font-size: 44px !important;
+        letter-spacing: -1.6px !important;
         line-height: 1.02 !important;
       }
       .subtitle-text {
-        font-size: 20px !important;
+        font-size: 19px !important;
       }
       .greeting-text {
-        font-size: 22px !important;
-      }
-      .main-paragraph {
-        font-size: 17px !important;
-      }
-      .offer-card {
-        padding: 22px 18px !important;
-        border-radius: 22px !important;
-      }
-      .offer-heading {
-        font-size: 22px !important;
-      }
-      .offer-desc {
-        font-size: 16px !important;
-      }
-      .next-steps-heading {
-        font-size: 36px !important;
-      }
-      .step-title {
         font-size: 21px !important;
       }
-      .step-desc {
+      .main-paragraph {
         font-size: 16px !important;
       }
-      .support-card {
+      .offer-card {
         padding: 20px 16px !important;
         border-radius: 20px !important;
       }
-      .support-desc {
-        font-size: 16px !important;
+      .offer-heading {
+        font-size: 20px !important;
+        line-height: 1.25 !important;
       }
-      .support-email {
+      .offer-desc {
+        font-size: 15px !important;
+        line-height: 1.48 !important;
+      }
+      .next-steps-heading {
+        font-size: 34px !important;
+      }
+      .step-badge-col {
+        width: 46px !important;
+        min-width: 46px !important;
+      }
+      .step-badge-box {
+        width: 42px !important;
+        min-width: 42px !important;
+        height: 42px !important;
+        border-radius: 12px !important;
+      }
+      .step-badge-num {
         font-size: 19px !important;
       }
+      .step-divider-col {
+        width: 18px !important;
+        min-width: 18px !important;
+      }
+      .step-title {
+        font-size: 20px !important;
+      }
+      .step-desc {
+        font-size: 15px !important;
+      }
+      .support-card {
+        padding: 18px 16px !important;
+        border-radius: 20px !important;
+      }
+      .support-icon-col {
+        width: 38px !important;
+        min-width: 38px !important;
+      }
+      .support-icon-img {
+        width: 26px !important;
+        min-width: 26px !important;
+        height: 26px !important;
+      }
+      .support-divider-col {
+        width: 18px !important;
+        min-width: 18px !important;
+      }
+      .support-desc {
+        font-size: 14px !important;
+      }
+      .support-email {
+        font-size: 15px !important;
+        word-break: break-word !important;
+      }
       .card-icon-col {
-        width: 56px !important;
+        width: 52px !important;
+        min-width: 52px !important;
       }
       .card-icon-box {
-        width: 50px !important;
-        height: 50px !important;
+        width: 48px !important;
+        min-width: 48px !important;
+        height: 48px !important;
+        border-radius: 14px !important;
+      }
+      .card-icon-img {
+        width: 24px !important;
+        min-width: 24px !important;
+        height: 24px !important;
       }
       .card-divider-col {
-        width: 20px !important;
+        width: 18px !important;
+        min-width: 18px !important;
+      }
+      .card-divider-line {
+        height: 56px !important;
+      }
+      .footer-copy {
+        font-size: 14px !important;
       }
     }
   </style>
@@ -280,7 +360,7 @@ Email: ${replyToEmail}`
   <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #FFFFFF;">
     <tr>
       <td align="center" style="padding: 16px 8px;">
-        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" style="max-width: 680px; width: 100%; background-color: #FFFFFF; background: radial-gradient(ellipse at top right, rgba(190, 220, 250, 0.22), transparent 42%), radial-gradient(ellipse at bottom left, rgba(190, 220, 250, 0.18), transparent 40%), #FFFFFF; color: #111318;">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container quick-appear" style="max-width: 680px; width: 100%; background-color: #FFFFFF; background: radial-gradient(ellipse at top right, rgba(190, 220, 250, 0.22), transparent 42%), radial-gradient(ellipse at bottom left, rgba(190, 220, 250, 0.18), transparent 40%), #FFFFFF; color: #111318;">
           <tr>
             <td class="email-shell-pad" style="padding: 52px 36px 40px 36px;">
 
@@ -326,27 +406,23 @@ Email: ${replyToEmail}`
                   <td class="offer-card" style="background-color: #EDF5FD; background: linear-gradient(110deg, #F7FAFE, #EAF4FE); border: 1px solid #DCE7F4; border-radius: 28px; padding: 34px; box-shadow: 0 12px 30px rgba(100, 130, 165, 0.12);">
                     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                       <tr>
-                        <td class="card-icon-col" width="76" valign="middle" style="width: 76px;">
-                          <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="68" height="68" class="card-icon-box" style="width: 68px; height: 68px; background-color: #E5F1FD; border: 1px solid #D3E2F3; border-radius: 18px;">
+                        <td class="card-icon-col" width="72" valign="middle" style="width: 72px; min-width: 54px;">
+                          <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="66" height="66" class="card-icon-box" style="width: 66px; min-width: 52px; height: 66px; background-color: #E5F1FD; border: 1px solid #D3E2F3; border-radius: 18px;">
                             <tr>
-                              <td align="center" valign="middle">
-                                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="28" style="width: 28px; border: 2.2px solid #111318; border-radius: 5px; background-color: #FFFFFF;">
-                                  <tr>
-                                    <td style="padding: 6px 5px;">
-                                      <div style="height: 2px; width: 10px; background-color: #111318; margin-bottom: 4px; border-radius: 1px;"></div>
-                                      <div style="height: 2px; width: 15px; background-color: #111318; margin-bottom: 4px; border-radius: 1px;"></div>
-                                      <div style="height: 2px; width: 13px; background-color: #111318; border-radius: 1px;"></div>
-                                    </td>
-                                  </tr>
-                                </table>
+                              <td align="center" valign="middle" style="padding: 0;">
+                                ${
+                                  hasDocIcon
+                                    ? `<img src="cid:offer-doc-icon" width="30" height="30" alt="Document" class="card-icon-img" style="display: block; width: 30px; min-width: 24px; height: 30px; border: 0; margin: 0 auto;" />`
+                                    : `<span style="font-family: Arial, sans-serif; font-size: 24px; font-weight: 700; color: #111318;">&#128196;&#xFE0E;</span>`
+                                }
                               </td>
                             </tr>
                           </table>
                         </td>
-                        <td class="card-divider-col" width="32" valign="middle" align="center" style="width: 32px;">
-                          <div style="width: 1px; height: 92px; background-color: #D3E2F3; margin: 0 auto;"></div>
+                        <td class="card-divider-col" width="28" valign="middle" align="center" style="width: 28px; min-width: 18px;">
+                          <div class="card-divider-line" style="width: 1px; height: 84px; background-color: #D3E2F3; margin: 0 auto;"></div>
                         </td>
-                        <td valign="middle">
+                        <td width="100%" valign="middle" style="width: 100%;">
                           <h2 class="offer-heading" style="margin: 0 0 8px 0; font-family: 'Manrope', Arial, Helvetica, sans-serif; font-size: 32px; font-weight: 800; line-height: 1.2; color: #111318;">
                             ${enclosedHeading}
                           </h2>
@@ -378,21 +454,21 @@ Email: ${replyToEmail}`
                   <td class="support-card" style="background-color: #FFFFFF; background: rgba(255, 255, 255, 0.95); border: 1px solid #DCE7F4; border-radius: 26px; padding: 28px; box-shadow: 0 10px 28px rgba(100, 130, 165, 0.10);">
                     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                       <tr>
-                        <td width="56" valign="middle" align="center" style="width: 56px;">
-                          <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="32" height="22" style="width: 32px; height: 22px; border: 2px solid #111318; border-radius: 5px; background: linear-gradient(to bottom right, transparent 47%, #111318 48%, #111318 53%, transparent 54%) top left / 50% 60% no-repeat, linear-gradient(to bottom left, transparent 47%, #111318 48%, #111318 53%, transparent 54%) top right / 50% 60% no-repeat, #FFFFFF;">
-                            <tr>
-                              <td style="font-size: 1px; line-height: 1px;">&nbsp;</td>
-                            </tr>
-                          </table>
+                        <td class="support-icon-col" width="52" valign="middle" align="center" style="width: 52px; min-width: 40px;">
+                          ${
+                            hasMailIcon
+                              ? `<img src="cid:support-mail-icon" width="32" height="32" alt="Email" class="support-icon-img" style="display: block; width: 32px; min-width: 26px; height: 32px; border: 0; margin: 0 auto;" />`
+                              : `<span style="font-family: Arial, sans-serif; font-size: 24px; font-weight: 700; color: #111318;">&#9993;&#xFE0E;</span>`
+                          }
                         </td>
-                        <td width="28" valign="middle" align="center" style="width: 28px;">
-                          <div style="width: 1px; height: 48px; background-color: #D9DEE5; margin: 0 auto;"></div>
+                        <td class="support-divider-col" width="26" valign="middle" align="center" style="width: 26px; min-width: 18px;">
+                          <div style="width: 1px; height: 46px; background-color: #D9DEE5; margin: 0 auto;"></div>
                         </td>
-                        <td valign="middle" align="left">
+                        <td width="100%" valign="middle" align="left" style="width: 100%;">
                           <div class="support-desc" style="font-family: 'Inter', Arial, Helvetica, sans-serif; font-size: 21px; font-weight: 400; line-height: 1.4; color: #353B46; margin: 0 0 4px 0;">
                             For any queries, feel free to reach us at
                           </div>
-                          <a href="mailto:${supportEmail}" class="support-email" style="font-family: 'Manrope', Arial, Helvetica, sans-serif; font-size: 26px; font-weight: 800; line-height: 1.25; color: #111318; text-decoration: none; word-break: break-all;">
+                          <a href="mailto:${supportEmail}" class="support-email" style="font-family: 'Manrope', Arial, Helvetica, sans-serif; font-size: 26px; font-weight: 800; line-height: 1.25; color: #111318; text-decoration: none; word-break: break-word;">
                             ${supportEmail}
                           </a>
                         </td>
@@ -405,7 +481,7 @@ Email: ${replyToEmail}`
               <!-- Copyright Footer -->
               <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                 <tr>
-                  <td align="center" style="padding: 4px 8px 0 8px; font-family: 'Inter', Arial, Helvetica, sans-serif; font-size: 17px; font-weight: 400; line-height: 1.5; color: #555B65;">
+                  <td align="center" class="footer-copy" style="padding: 4px 8px 0 8px; font-family: 'Inter', Arial, Helvetica, sans-serif; font-size: 17px; font-weight: 400; line-height: 1.5; color: #555B65;">
                     &copy; 2026 Altruisty Innovation Pvt. Ltd. All rights reserved.
                   </td>
                 </tr>
